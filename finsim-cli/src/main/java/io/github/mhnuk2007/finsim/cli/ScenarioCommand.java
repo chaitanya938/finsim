@@ -199,7 +199,9 @@ final class ScenarioCommand implements Runnable {
                     + "}";
             FinSimClient.Response res =
                 client.post(
-                    "/api/v1/networks/" + scenario.network() + "/transfers",
+                    "/api/v1/networks/"
+                        + FinSimClient.encodePathSegment(scenario.network())
+                        + "/transfers",
                     jsonBody,
                     step.idempotencyKey());
             if (!res.ok()) {
@@ -220,7 +222,9 @@ final class ScenarioCommand implements Runnable {
               err.println("Step " + step.step() + " RESOLVE could not determine transactionId.");
               return CommandLine.ExitCode.USAGE;
             }
-            FinSimClient.Response res = client.post("/api/v1/transfers/" + txId + "/resolve");
+            FinSimClient.Response res =
+                client.post(
+                    "/api/v1/transfers/" + FinSimClient.encodePathSegment(txId) + "/resolve");
             if (!res.ok()) {
               err.println(
                   "Step " + step.step() + " resolve HTTP " + res.status() + ": " + res.body());
@@ -267,6 +271,9 @@ final class ScenarioCommand implements Runnable {
                 failures);
         printSingleRun(liveResult, out);
         return liveResult.passed() ? 0 : FinSimCli.EXIT_FAILED;
+      } catch (FinSimClient.InvalidPathSegmentException e) {
+        err.println(e.getMessage());
+        return CommandLine.ExitCode.USAGE;
       } catch (IOException e) {
         err.println("Cannot reach FinSim at " + client.baseUrl() + ": " + e.getMessage());
         return FinSimCli.EXIT_FAILED;
@@ -276,7 +283,7 @@ final class ScenarioCommand implements Runnable {
       } finally {
         for (String faultId : createdFaultIds) {
           try {
-            client.delete("/api/v1/faults/" + faultId);
+            client.delete("/api/v1/faults/" + FinSimClient.encodePathSegment(faultId));
           } catch (Exception ignored) {
             // Best-effort cleanup of scenario fault rule on exit.
           }
@@ -446,7 +453,8 @@ final class ScenarioCommand implements Runnable {
     @SuppressWarnings("unchecked")
     private static void fetchTraceEvents(FinSimClient client, String txId, List<TraceEvent> out)
         throws IOException, InterruptedException {
-      FinSimClient.Response traceRes = client.get("/api/v1/transfers/" + txId + "/trace");
+      FinSimClient.Response traceRes =
+          client.get("/api/v1/transfers/" + FinSimClient.encodePathSegment(txId) + "/trace");
       if (!traceRes.ok()) {
         return;
       }

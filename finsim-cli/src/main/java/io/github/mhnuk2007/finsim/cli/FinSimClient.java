@@ -6,10 +6,17 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 /** Minimal HTTP client for FinSim's administration API. */
 final class FinSimClient {
+
+  static final class InvalidPathSegmentException extends IllegalArgumentException {
+    InvalidPathSegmentException() {
+      super("Path segment must not be '.' or '..'.");
+    }
+  }
 
   record Response(int status, String body) {
     boolean ok() {
@@ -28,6 +35,31 @@ final class FinSimClient {
     return baseUrl;
   }
 
+  static String encodePathSegment(String segment) {
+    if (".".equals(segment) || "..".equals(segment)) {
+      throw new InvalidPathSegmentException();
+    }
+
+    StringBuilder encoded = new StringBuilder();
+    for (byte value : segment.getBytes(StandardCharsets.UTF_8)) {
+      int b = value & 0xff;
+      if ((b >= 'A' && b <= 'Z')
+          || (b >= 'a' && b <= 'z')
+          || (b >= '0' && b <= '9')
+          || b == '-'
+          || b == '.'
+          || b == '_'
+          || b == '~') {
+        encoded.append((char) b);
+      } else {
+        encoded.append('%');
+        encoded.append("0123456789ABCDEF".charAt(b >>> 4));
+        encoded.append("0123456789ABCDEF".charAt(b & 0x0f));
+      }
+    }
+    return encoded.toString();
+  }
+
   private URI resolveUri(String path) {
     URI baseUri = URI.create(baseUrl);
     if (baseUri.getRawQuery() != null || baseUri.getRawFragment() != null) {
@@ -39,7 +71,7 @@ final class FinSimClient {
       normalizedBaseUrl = normalizedBaseUrl.substring(0, normalizedBaseUrl.length() - 1);
     }
 
-    String normalizedPath = path.replace(" ", "%20");
+    String normalizedPath = path;
     while (normalizedPath.startsWith("/")) {
       normalizedPath = normalizedPath.substring(1);
     }

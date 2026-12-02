@@ -181,7 +181,10 @@ public class FinSimCli implements Runnable {
 
     @Override
     FinSimClient.Response execute(FinSimClient client) throws IOException, InterruptedException {
-      return client.get(id == null ? "/api/v1/institutions" : "/api/v1/institutions/" + id);
+      return client.get(
+          id == null
+              ? "/api/v1/institutions"
+              : "/api/v1/institutions/" + FinSimClient.encodePathSegment(id));
     }
   }
 
@@ -204,9 +207,12 @@ public class FinSimCli implements Runnable {
         if (id == null || id.isBlank()) {
           throw new IllegalArgumentException("--directory requires a non-blank --id.");
         }
-        return client.get("/api/v1/networks/" + id + "/directory");
+        return client.get("/api/v1/networks/" + FinSimClient.encodePathSegment(id) + "/directory");
       }
-      return client.get(id == null ? "/api/v1/networks" : "/api/v1/networks/" + id);
+      return client.get(
+          id == null
+              ? "/api/v1/networks"
+              : "/api/v1/networks/" + FinSimClient.encodePathSegment(id));
     }
   }
 
@@ -223,7 +229,8 @@ public class FinSimCli implements Runnable {
 
     @Override
     FinSimClient.Response execute(FinSimClient client) throws IOException, InterruptedException {
-      return client.get("/api/v1/networks/" + network + "/directory");
+      return client.get(
+          "/api/v1/networks/" + FinSimClient.encodePathSegment(network) + "/directory");
     }
   }
 
@@ -241,7 +248,7 @@ public class FinSimCli implements Runnable {
     @Override
     FinSimClient.Response execute(FinSimClient client) throws IOException, InterruptedException {
       return client.post(
-          "/api/v1/networks/" + network + "/members",
+          "/api/v1/networks/" + FinSimClient.encodePathSegment(network) + "/members",
           "{\"institutionId\":" + Json.quote(institution) + "}");
     }
   }
@@ -411,7 +418,10 @@ public class FinSimCli implements Runnable {
       sb.append(",\"reference\":").append(Json.quote(ref));
       sb.append("}");
 
-      return client.post("/api/v1/networks/" + network + "/transfers", sb.toString(), key);
+      return client.post(
+          "/api/v1/networks/" + FinSimClient.encodePathSegment(network) + "/transfers",
+          sb.toString(),
+          key);
     }
   }
 
@@ -438,7 +448,7 @@ public class FinSimCli implements Runnable {
         throw new IllegalArgumentException(
             "Transaction ID is required via --id or positional argument.");
       }
-      return client.get("/api/v1/transfers/" + targetId + "/trace");
+      return client.get("/api/v1/transfers/" + FinSimClient.encodePathSegment(targetId) + "/trace");
     }
   }
 
@@ -465,7 +475,8 @@ public class FinSimCli implements Runnable {
         throw new IllegalArgumentException(
             "Transaction ID is required via --id or positional argument.");
       }
-      return client.post("/api/v1/transfers/" + targetId + "/resolve");
+      return client.post(
+          "/api/v1/transfers/" + FinSimClient.encodePathSegment(targetId) + "/resolve");
     }
   }
 
@@ -567,7 +578,7 @@ public class FinSimCli implements Runnable {
           throw new IllegalArgumentException(
               "Fault rule ID is required via --id or positional argument.");
         }
-        return client.delete("/api/v1/faults/" + targetId);
+        return client.delete("/api/v1/faults/" + FinSimClient.encodePathSegment(targetId));
       }
     }
   }

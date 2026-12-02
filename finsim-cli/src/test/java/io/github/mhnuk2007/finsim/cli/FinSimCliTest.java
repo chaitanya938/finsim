@@ -21,6 +21,8 @@ class FinSimCliTest {
   private HttpServer server;
   private final AtomicReference<String> lastMethod = new AtomicReference<>();
   private final AtomicReference<String> lastPath = new AtomicReference<>();
+  private final AtomicReference<String> lastRawPath = new AtomicReference<>();
+  private final AtomicReference<String> lastQuery = new AtomicReference<>();
   private final AtomicReference<String> lastBody = new AtomicReference<>();
   private final AtomicReference<String> lastIdempotencyKey = new AtomicReference<>();
 
@@ -39,6 +41,8 @@ class FinSimCliTest {
         exchange -> {
           lastMethod.set(exchange.getRequestMethod());
           lastPath.set(exchange.getRequestURI().getPath());
+          lastRawPath.set(exchange.getRequestURI().getRawPath());
+          lastQuery.set(exchange.getRequestURI().getRawQuery());
           lastIdempotencyKey.set(exchange.getRequestHeaders().getFirst("Idempotency-Key"));
           lastBody.set(
               new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
@@ -204,6 +208,111 @@ class FinSimCliTest {
 
     assertThat(run("directory", "--finsim", url, "--network", "sandbox").exit()).isZero();
     assertThat(lastPath.get()).isEqualTo("/api/v1/networks/sandbox/directory");
+  }
+
+  @Test
+  void commandsEncodeSpecialCharactersInDynamicPathSegments() throws Exception {
+    String url = stubFinSim(200, "{}");
+    String id = "id #?%[]";
+    String encoded = "id%20%23%3F%25%5B%5D";
+
+    assertEncodedPath(
+        "/api/v1/institutions/" + encoded, "institutions", "--id", id, "--finsim", url);
+    assertEncodedPath("/api/v1/networks/" + encoded, "networks", "--id", id, "--finsim", url);
+    assertEncodedPath(
+        "/api/v1/networks/" + encoded + "/directory",
+        "networks",
+        "--id",
+        id,
+        "--directory",
+        "--finsim",
+        url);
+    assertEncodedPath(
+        "/api/v1/networks/" + encoded + "/directory",
+        "directory",
+        "--network",
+        id,
+        "--finsim",
+        url);
+    assertEncodedPath(
+        "/api/v1/networks/" + encoded + "/members",
+        "join",
+        "--network",
+        id,
+        "--institution",
+        "bank-a",
+        "--finsim",
+        url);
+    assertEncodedPath(
+        "/api/v1/networks/" + encoded + "/transfers",
+        "transfer",
+        "--network",
+        id,
+        "--from",
+        "bank-a:ACC-1",
+        "--to",
+        "bank-b:ACC-2",
+        "--amount",
+        "1.00",
+        "--finsim",
+        url);
+    assertEncodedPath(
+        "/api/v1/transfers/" + encoded + "/trace", "trace", "--id", id, "--finsim", url);
+    assertEncodedPath(
+        "/api/v1/transfers/" + encoded + "/resolve", "resolve", "--id", id, "--finsim", url);
+    assertEncodedPath("/api/v1/faults/" + encoded, "fault", "remove", "--id", id, "--finsim", url);
+  }
+
+  @Test
+  void dotSegmentIdsAreRejectedBeforeMakingRequests() throws Exception {
+    String url = stubFinSim(200, "{}");
+
+    for (String id : List.of(".", "..")) {
+      Result result = run("institutions", "--id", id, "--finsim", url);
+
+      assertThat(result.exit()).isEqualTo(CommandLine.ExitCode.USAGE);
+      assertThat(result.err()).contains("Path segment must not be '.' or '..'.");
+      assertThat(lastRawPath.get()).isNull();
+    }
+  }
+
+  @Test
+  void liveScenarioRejectsDotNetworkBeforeMakingRequests(
+      @org.junit.jupiter.api.io.TempDir Path tmpDir) throws Exception {
+    Path scenario = tmpDir.resolve("dot-network.yaml");
+    Files.writeString(
+        scenario,
+        """
+        version: "finsim/scenario/v1"
+        name: "dot-network"
+        network: "."
+        seed: 1
+        participants:
+          - id: "bank-a"
+            accounts: [{ reference: "ACC-1", initialBalance: "10.00", currency: "USD" }]
+        steps:
+          - step: 1
+            action: "TRANSFER"
+            from: "bank-a:ACC-1"
+            to: "bank-a:ACC-1"
+            amount: "1.00"
+            currency: "USD"
+        """);
+    String url = stubFinSim(200, "{}");
+
+    Result result = run("scenario", "run", scenario.toString(), "--live", "--finsim", url);
+
+    assertThat(result.exit()).isEqualTo(CommandLine.ExitCode.USAGE);
+    assertThat(result.err()).contains("Path segment must not be '.' or '..'.");
+    assertThat(lastRawPath.get()).isNull();
+  }
+
+  private void assertEncodedPath(String expectedPath, String... args) {
+    Result result = run(args);
+
+    assertThat(result.exit()).isZero();
+    assertThat(lastRawPath.get()).isEqualTo(expectedPath);
+    assertThat(lastQuery.get()).isNull();
   }
 
   @Test
@@ -803,6 +912,101 @@ class FinSimCliTest {
             "GET /api/v1/transfers/tx-live-1/trace",
             "DELETE /api/v1/faults/srv-uuid-1234")
         .doesNotContain("DELETE /api/v1/faults/f-live");
+  }
+
+  @Test
+  void liveScenarioEncodesNetworkTransactionAndFaultIds(
+      @org.junit.jupiter.api.io.TempDir Path tmpDir) throws Exception {
+    Path scenario = tmpDir.resolve("special-ids.yaml");
+    Files.writeString(
+        scenario,
+        """
+        version: "finsim/scenario/v1"
+        name: "special-id-live"
+        network: "net #?%[]"
+        seed: 12
+        participants:
+          - id: "bank-a"
+            accounts: [{ reference: "ACC-1", initialBalance: "100.00", currency: "USD" }]
+          - id: "bank-b"
+            accounts: [{ reference: "ACC-2", initialBalance: "0.00", currency: "USD" }]
+        faultRules:
+          - id: "f-live"
+            target: "bank-b"
+            type: "TIMEOUT"
+            times: 1
+        steps:
+          - step: 1
+            action: "TRANSFER"
+            from: "bank-a:ACC-1"
+            to: "bank-b:ACC-2"
+            amount: "10.00"
+            currency: "USD"
+          - step: 2
+            action: "RESOLVE"
+        """);
+
+    String transactionId = "tx #?%[]";
+    String encodedTransactionId = "tx%20%23%3F%25%5B%5D";
+    String encodedNetwork = "net%20%23%3F%25%5B%5D";
+    String encodedFaultId = "fault%20%23%3F%25%5B%5D";
+    List<String> routes = new java.util.concurrent.CopyOnWriteArrayList<>();
+    server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+    server.createContext(
+        "/",
+        exchange -> {
+          String route = exchange.getRequestMethod() + " " + exchange.getRequestURI().getRawPath();
+          routes.add(route);
+          String body;
+          int status;
+          if ("POST /api/v1/faults".equals(route)) {
+            body = "{\"faultId\":\"fault #?%[]\"}";
+            status = 201;
+          } else if (("POST /api/v1/networks/" + encodedNetwork + "/transfers").equals(route)) {
+            body =
+                "{\"transactionId\":\""
+                    + transactionId
+                    + "\",\"state\":\"UNKNOWN\",\"pendingAction\":\"RETRY_CREDIT\"}";
+            status = 201;
+          } else if (("POST /api/v1/transfers/" + encodedTransactionId + "/resolve")
+              .equals(route)) {
+            body =
+                "{\"transactionId\":\""
+                    + transactionId
+                    + "\",\"state\":\"COMPLETED\",\"pendingAction\":\"NONE\"}";
+            status = 200;
+          } else if (("GET /api/v1/transfers/" + encodedTransactionId + "/trace").equals(route)) {
+            body = "{\"transactionId\":\"" + transactionId + "\",\"events\":[]}";
+            status = 200;
+          } else if (("DELETE /api/v1/faults/" + encodedFaultId).equals(route)) {
+            body = "";
+            status = 204;
+          } else {
+            body = "{}";
+            status = 404;
+          }
+          byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+          exchange.getResponseHeaders().add("Content-Type", "application/json");
+          exchange.sendResponseHeaders(status, status == 204 ? -1 : bytes.length);
+          if (status != 204) {
+            exchange.getResponseBody().write(bytes);
+          }
+          exchange.close();
+        });
+    server.start();
+    String baseUrl = "http://localhost:" + server.getAddress().getPort();
+
+    Result result = run("scenario", "run", scenario.toString(), "--live", "--finsim", baseUrl);
+
+    assertThat(result.exit()).isZero();
+    assertThat(result.out()).contains("Scenario PASSED.");
+    assertThat(routes)
+        .contains(
+            "POST /api/v1/faults",
+            "POST /api/v1/networks/" + encodedNetwork + "/transfers",
+            "GET /api/v1/transfers/" + encodedTransactionId + "/trace",
+            "POST /api/v1/transfers/" + encodedTransactionId + "/resolve",
+            "DELETE /api/v1/faults/" + encodedFaultId);
   }
 
   @Test
