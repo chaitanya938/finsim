@@ -421,7 +421,7 @@
                 <div class="badge-row">
                     <span class="tech-badge">Java 21</span>
                     <span class="tech-badge">Spring Boot 4</span>
-                    <span class="tech-badge">Next.js 16</span>
+                    <span class="tech-badge">Vite + React 19</span>
                     <span class="tech-badge">PostgreSQL 17</span>
                     <span class="tech-badge">Go</span>
                     <span class="tech-badge">Python</span>
@@ -521,7 +521,7 @@
                     </div>
                     <div class="feature-card purple">
                         <div class="card-title">3. Deterministic Virtual Clock</div>
-                        <div class="card-desc">Virtual business time is strictly separated from wall clocks. Simulate 30 days of interest calculation, hold expiry, and batch settlement deterministically in 3 seconds.</div>
+                        <div class="card-desc">The virtual-clock engine and scenario ADVANCE_TIME step are implemented. The HTTP API and live Cockpit controls remain pending (#173; ADR 0003 review in PR #186).</div>
                     </div>
                     <div class="feature-card rose">
                         <div class="card-title">4. Strict Synthetic Isolation</div>
@@ -559,20 +559,20 @@
                     </div>
                     <div class="feature-card">
                         <div class="card-icon">🖥️</div>
-                        <div class="card-title">Next.js 16 Web Cockpit</div>
+                        <div class="card-title">Vite + React 19 Web Cockpit</div>
                         <div class="card-desc">
                             Real-time observability dashboard displaying:
                             <br><br>
                             • Live interbank network topology nodes<br>
                             • Step-by-step transaction trace waterfalls<br>
-                            • Virtual Clock time-advance controls (+1h, +24h)<br>
-                            • Chaos rule toggles (drop rate, latency fuzzing)
+                            • Demo and Live API modes<br>
+                            • Fault injection controls and recovery workflows
                         </div>
                     </div>
                 </div>
             </div>
             <div class="slide-footer">
-                <span>Picocli CLI • Next.js 16 App Router • Swagger UI OpenAPI 3.1</span>
+                <span>Picocli CLI • Vite + React 19 • Swagger UI OpenAPI 3.1</span>
                 <span>Slide 5 of 7</span>
             </div>
         </div>
@@ -620,10 +620,10 @@
                         We have published beginner-friendly Good First Issues and advanced Distributed Systems tickets with 1-on-1 architectural code reviews.
                     </p>
                     <div class="badge-row" style="margin-bottom: 24px;">
-                        <span class="tech-badge" style="border-color: #06b6d4;">Next.js Cockpit (#29)</span>
-                        <span class="tech-badge" style="border-color: #10b981;">FastAPI Bank (#12)</span>
-                        <span class="tech-badge" style="border-color: #f59e0b;">Go Participant (#13)</span>
-                        <span class="tech-badge" style="border-color: #a855f7;">Double-Entry Ledger (#28)</span>
+                        <span class="tech-badge" style="border-color: #06b6d4;">Cockpit fixes (#198)</span>
+                        <span class="tech-badge" style="border-color: #10b981;">CI verification (#203)</span>
+                        <span class="tech-badge" style="border-color: #f59e0b;">Double-Entry Ledger (#28)</span>
+                        <span class="tech-badge" style="border-color: #a855f7;">ATM participant (#33)</span>
                     </div>
                     <a href="https://github.com/mhnuk2007/finsim" target="_blank" class="cta-btn">
                         Explore FinSim on GitHub ⭐

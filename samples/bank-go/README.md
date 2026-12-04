@@ -70,4 +70,4 @@ go test -race ./...   # optional: also checks the concurrency tests for data rac
 - **Validation.** Unknown fields, malformed JSON, non-`SYNTHETIC` provenance and bad amounts return
   `400 INVALID_REQUEST`.
 
-To check conformance, run the shared suite: `scripts/conformance.sh http://localhost:9004`.
+To check conformance, run the shared suite: `../../scripts/conformance.sh http://localhost:9004`.

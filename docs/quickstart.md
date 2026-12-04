@@ -27,7 +27,6 @@ To bring up the entire platform — PostgreSQL 17, FinSim API, Bank A, and Bank 
 
 ```bash
 docker compose up -d
-# or: docker compose -f deploy/docker-compose.yml up -d
 ```
 
 This orchestrates:
@@ -44,6 +43,17 @@ curl http://localhost:8080/actuator/health
 curl http://localhost:9001/finsim/v1/institution/health
 curl http://localhost:9002/finsim/v1/institution/health
 ```
+
+Optional sample-bank and Cockpit services are available through profiles. Each bank remains independent of the default Java bank routing:
+
+```bash
+docker compose --profile bank-python up -d bank-python  # port 9003
+docker compose --profile bank-go up -d bank-go          # port 9004
+docker compose --profile bank-node up -d bank-node      # port 9012
+docker compose --profile web up -d finsim-web           # http://localhost:3000
+```
+
+Each sample bank exposes `/finsim/v1/institution/health`. Register an optional bank with the API and join it to `sandbox` manually when needed. The default stack continues to seed and route transfers through Java `bank-a` and `bank-b`.
 
 ### Option B: Local Gradle Development (Database in Docker)
 

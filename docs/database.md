@@ -171,15 +171,17 @@ Mapping of institutions to the networks they belong to.
 ## 3. Database Execution & Testing
 
 ### Local Development via Docker Compose
-For running the standalone database locally (or omit `postgres` to start the full `deploy/docker-compose.yml` stack):
+Start PostgreSQL alone from the root Compose configuration:
 ```bash
-docker compose -f deploy/docker-compose.yml up -d postgres
+docker compose up -d postgres
 ```
 This spins up PostgreSQL 17 on host port **`5433`** (mapped from container port `5432` to avoid conflicting with any default local PostgreSQL instance on `5432`). Default credentials:
 - Database: `finsim`
 - User: `finsim`
 - Password: `finsim`
 - URL: `jdbc:postgresql://localhost:5433/finsim`
+
+To start the complete default local stack instead, run `docker compose up -d` from the repository root. Optional sample banks and the Cockpit use the profiles documented in [quickstart.md](quickstart.md).
 
 ### Automated Tests via Testcontainers
 Integration tests (e.g., in `finsim-api`) do not require a manually running database. Instead, they use Spring Boot's `@ServiceConnection` and Testcontainers:

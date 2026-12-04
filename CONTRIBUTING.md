@@ -18,7 +18,7 @@ Prerequisites: Java 21, Docker and Docker Compose, Node.js 20+ (for the Node sam
 git clone https://github.com/mhnuk2007/finsim.git
 cd finsim
 ./gradlew build                                   # build and unit tests
-docker compose -f deploy/docker-compose.yml up    # run the local network
+docker compose up -d                             # run the default local network
 ./gradlew test                                    # tests only
 ```
 

@@ -1,9 +1,8 @@
 # ADR 0001: Resolving `UNKNOWN` transfers (lost credit leg)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-08
 - **Deciders:** @mhnuk2007
-- **Comment period ends:** 2026-11-15
 
 ## Context
 
@@ -38,7 +37,7 @@ For each `resolve` call, FinSim queries the status of each leg with `GET /finsim
 
 ### The reversal
 
-- A reversal is a **new `CREDIT` leg to the source institution** with its own transaction id `<transactionId>-rev`, its own idempotency key derived from the original (`<Idempotency-Key>:rev`), and `reversalOf: <transactionId>` in the request.
+- A reversal is a **new `CREDIT` leg to the source institution** with its own transaction id `<transactionId>-rev`, its own idempotency key `<transactionId>-rev`, and `reversalOf: <transactionId>` in the request.
 - The original debit is never edited or deleted. The reversal is a separate, traceable transaction. (When the ledger arrives in M2, this becomes an `Adjustment` of type `REVERSAL`.)
 - Until the reversal reports `COMPLETED`, the transfer stays `UNKNOWN` with `pendingAction: REVERSE_DEBIT`. If the reversal call times out, `resolve` can be called again; the stable key makes re-sending safe.
 - If the reversal is itself `REJECTED` by the source, the transfer stays `UNKNOWN` and is flagged `needsManualReview`. FinSim does not silently accept an inconsistent state. A manual-resolution path is out of scope for M1.

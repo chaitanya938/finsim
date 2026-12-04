@@ -144,7 +144,7 @@ Cross-platform developer verification scripts (`scripts/verify.sh`, `scripts/ver
 
 **26. Docker Compose quickstart** `[milestone-1]` `[done]`
 `docker compose up` brings up FinSim, Postgres, both banks, and the seeded network.
-*Status:* Completed in [#19](https://github.com/mhnuk2007/finsim/issues/19). Multi-stage Dockerfiles for `finsim-api` and `samples/bank-java` (`bank-a` and `bank-b`), root `docker-compose.yml` and `deploy/docker-compose.yml` orchestrating PostgreSQL 17, `finsim-api` (8080), `bank-a` (9001), and `bank-b` (9002), with `docker` Spring profile and healthchecks.
+*Status:* Completed in [#19](https://github.com/mhnuk2007/finsim/issues/19). Multi-stage Dockerfiles for `finsim-api` and `samples/bank-java` (`bank-a` and `bank-b`); root `docker-compose.yml` is the canonical local stack for PostgreSQL 17, `finsim-api` (8080), `bank-a` (9001), and `bank-b` (9002), with the `docker` Spring profile and healthchecks. Optional profiles provide the Python, Go, and Node sample banks and the Web Cockpit.
 *Issue:* [#19](https://github.com/mhnuk2007/finsim/issues/19)
 
 **27. Cloud deployment & security hardening** `[milestone-1]` `[done]`
